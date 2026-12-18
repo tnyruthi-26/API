@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Weather Forecast</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(to right, #36d1dc, #5b86e5);
+            text-align: center;
+            padding: 30px;
+        }
+
+        .weather-box {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            width: 320px;
+            margin: auto;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+        }
+
+        input {
+            padding: 10px;
+            width: 80%;
+            margin: 10px;
+        }
+
+        button {
+            padding: 10px 20px;
+            background: #007bff;
+            color: white;
+            border: none;
+            cursor: pointer;
+            border-radius: 5px;
+        }
+
+        #temperature {
+            font-size: 35px;
+            color: #007bff;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="weather-box">
+
+        <h1>Weather Forecast</h1>
+
+        <input type="text" id="city"
+               placeholder="Enter city name">
+
+        <button onclick="getWeather()">
+            Get Weather
+        </button>
+
+        <h2 id="cityName">City Name</h2>
+
+        <h1 id="temperature">-- °C</h1>
+
+        <p id="description">Weather condition</p>
+
+        <p id="humidity">Humidity: --</p>
+
+        <p id="wind">Wind Speed: --</p>
+
+        <p id="error"></p>
+
+    </div>
+
+    <script>
+
+        async function getWeather() {
+
+            const city = document.getElementById("city").value;
+
+            if (!city) {
+                alert("Please enter a city name");
+                return;
+            }
+
+            try {
+
+                // Step 1: Get city coordinates
+                const geoURL =
+                    `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1&language=en&format=json`;
+
+                const geoResponse = await fetch(geoURL);
+                const geoData = await geoResponse.json();
+
+                if (!geoData.results || geoData.results.length === 0) {
+                    throw new Error("City not found!");
+                }
+
+                const latitude = geoData.results[0].latitude;
+                const longitude = geoData.results[0].longitude;
+                const cityName = geoData.results[0].name;
+
+                // Step 2: Fetch weather JSON data
+                const weatherURL =
+                    `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code&timezone=auto`;
+
+                const weatherResponse = await fetch(weatherURL);
+                const weatherData = await weatherResponse.json();
+
+                // Step 3: Extract JSON values
+                const current = weatherData.current;
+
+                const temperature = current.temperature_2m;
+                const humidity = current.relative_humidity_2m;
+                const wind = current.wind_speed_10m;
+                const code = current.weather_code;
+
+                // Step 4: Convert weather code to description
+                let description;
+
+                if (code === 0) {
+                    description = "Clear Sky ☀️";
+                } else if (code <= 3) {
+                    description = "Partly Cloudy 🌤️";
+                } else if (code <= 48) {
+                    description = "Foggy 🌫️";
+                } else if (code <= 67) {
+                    description = "Rainy 🌧️";
+                } else if (code <= 77) {
+                    description = "Snowy ❄️";
+                } else if (code <= 82) {
+                    description = "Rain Showers 🌦️";
+                } else {
+                    description = "Thunderstorm ⛈️";
+                }
+
+                // Step 5: DOM Manipulation
+                document.getElementById("cityName").innerText =
+                    cityName;
+
+                document.getElementById("temperature").innerText =
+                    temperature + " °C";
+
+                document.getElementById("description").innerText =
+                    description;
+
+                document.getElementById("humidity").innerText =
+                    "Humidity: " + humidity + "%";
+
+                document.getElementById("wind").innerText =
+                    "Wind Speed: " + wind + " km/h";
+
+                document.getElementById("error").innerText = "";
+
+            } catch (error) {
+
+                document.getElementById("error").innerText =
+                    error.message;
+
+            }
+        }
+
+    </script>
+
+</body>
